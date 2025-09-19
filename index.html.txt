@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riverroad Place - Multifamily Cashflow Waterfall Model</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; background: #fff; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+    .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 30px; text-align: center; }
+    .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
+    .header p { font-size: 1.1rem; opacity: 0.9; }
+    .content { padding: 30px; }
+    .section { margin-bottom: 30px; background: #f8f9fa; padding: 20px; border-radius: 10px; }
+    .section h2 { color: #333; margin-bottom: 20px; font-size: 1.5rem; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
+    .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 20px; }
+    .input-group { display: flex; flex-direction: column; }
+    .input-group label { font-weight: 600; color: #555; margin-bottom: 5px; font-size: 0.9rem; }
+    .input-group input, .input-group select { padding: 10px; border: 2px solid #e0e0e0; border-radius: 5px; font-size: 1rem; transition: border-color 0.3s; }
+    .input-group input:focus, .input-group select:focus { outline: none; border-color: #667eea; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
+    .metric-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .metric-card.highlight { background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); border: 2px solid #667eea; }
+    .metric-label { font-size: 0.85rem; color: #777; margin-bottom: 5px; }
+    .metric-value { font-size: 1.5rem; font-weight: bold; color: #333; }
+    .metric-value.positive { color: #28a745; }
+    .metric-value.negative { color: #dc3545; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; overflow-x: auto; display: block; }
+    th, td { padding: 12px; text-align: right; border-bottom: 1px solid #e0e0e0; min-width: 120px; }
+    th { background: #667eea; color: #fff; font-weight: 600; }
+    th:first-child, td:first-child { text-align: left; min-width: 200px; }
+    tr:hover { background: #f8f9fa; }
+    .waterfall-row { font-weight: 600; background: #f0f0f0; }
+    .total-row { font-weight: bold; background: #e8e8e8; border-top: 2px solid #667eea; }
+    .exit-row { background: #fff3cd; font-weight: 600; }
+    .btn-calculate { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 12px 30px; border: none; border-radius: 25px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: transform 0.3s; margin: 20px auto; display: block; }
+    .btn-calculate:hover { transform: scale(1.05); }
+    .toggle-controls { background: #fff; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+    .slider-group { margin-bottom: 15px; }
+    .slider-label { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    input[type="range"] { width: 100%; height: 6px; border-radius: 3px; background: #e0e0e0; outline: none; -webkit-appearance: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #667eea; cursor: pointer; }
+    input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #667eea; cursor: pointer; }
+    .irr-display { background: linear-gradient(135deg, #28a74515 0%, #20c99715 100%); border: 2px solid #28a745; padding: 20px; border-radius: 10px; margin-top: 20px; text-align: center; }
+    .irr-display h3 { color: #28a745; margin-bottom: 15px; }
+    .irr-metrics { display: flex; justify-content: space-around; flex-wrap: wrap; gap: 20px; }
+    .irr-metric { flex: 1; min-width: 150px; }
+    .irr-label { font-size: 0.9rem; color: #666; margin-bottom: 5px; }
+    .irr-value { font-size: 2rem; font-weight: bold; color: #28a745; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Riverroad Place</h1>
+      <p>24-Unit Multifamily Development - Cashflow Waterfall with Exit Analysis</p>
+    </div>
+
+    <div class="content">
+      <!-- Project Assumptions -->
+      <div class="section">
+        <h2>Project Assumptions</h2>
+        <div class="input-grid">
+          <div class="input-group">
+            <label>Number of Units</label>
+            <input type="number" id="units" value="24" readonly>
+          </div>
+          <div class="input-group">
+            <label>Cost Per Unit ($)</label>
+            <input type="number" id="costPerUnit" value="100000" readonly>
+          </div>
+          <div class="input-group">
+            <label>Land Cost ($)</label>
+            <input type="number" id="landCost" value="300000" readonly>
+          </div>
+          <div class="input-group">
+            <label>Total Project Cost ($)</label>
+            <input type="number" id="totalCost" value="2700000" readonly style="background:#f0f0f0;font-weight:bold;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Financing Structure -->
+      <div class="section">
+        <h2>Financing Structure - Toggle Controls</h2>
+        <div class="toggle-controls">
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Equity Percentage</span>
+              <span id="equityPercentDisplay">30%</span>
+            </div>
+            <input type="range" id="equityPercent" min="20" max="50" value="30" step="5">
+          </div>
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Preferred Return</span>
+              <span id="prefReturnDisplay">8%</span>
+            </div>
+            <input type="range" id="prefReturn" min="6" max="12" value="8" step="0.5">
+          </div>
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Loan Duration (Years)</span>
+              <span id="loanDurationDisplay">30</span>
+            </div>
+            <input type="range" id="loanDuration" min="15" max="30" value="30" step="5">
+          </div>
+        </div>
+        <div class="input-grid">
+          <div class="input-group">
+            <label>Loan Interest Rate (%)</label>
+            <input type="number" id="interestRate" value="6.5" step="0.1">
+          </div>
+          <div class="input-group">
+            <label>GP/LP Split After Pref (%)</label>
+            <input type="number" id="gpSplit" value="20" min="0" max="100">
+          </div>
+        </div>
+      </div>
+
+      <!-- Operating Assumptions -->
+      <div class="section">
+        <h2>Operating Assumptions</h2>
+        <div class="input-grid">
+          <div class="input-group">
+            <label>Average Rent Per Unit ($/month)</label>
+            <input type="number" id="avgRent" value="1500">
+          </div>
+          <div class="input-group">
+            <label>Occupancy Rate (%)</label>
+            <input type="number" id="occupancy" value="95" min="0" max="100">
+          </div>
+          <div class="input-group">
+            <label>Annual Rent Growth (%)</label>
+            <input type="number" id="rentGrowth" value="3" step="0.1">
+          </div>
+          <div class="input-group">
+            <label>Operating Expense Ratio (%)</label>
+            <input type="number" id="opexRatio" value="45" min="0" max="100">
+          </div>
+          <div class="input-group">
+            <label>Capital Reserves ($/unit/year)</label>
+            <input type="number" id="capReserves" value="250">
+          </div>
+        </div>
+      </div>
+
+      <!-- Exit Assumptions -->
+      <div class="section">
+        <h2>Year 5 Exit/Refinance Assumptions</h2>
+        <div class="input-grid">
+          <div class="input-group">
+            <label>Exit Cap Rate (%)</label>
+            <input type="number" id="exitCap" value="8.0" step="0.1">
+          </div>
+          <div class="input-group">
+            <label>Selling Costs (% of Sale Price)</label>
+            <input type="number" id="sellingCosts" value="2.0" step="0.1">
+          </div>
+          <div class="input-group">
+            <label>Refi LTV if Refinancing (%)</label>
+            <input type="number" id="refiLTV" value="75" min="0" max="85">
+          </div>
+          <div class="input-group">
+            <label>Exit Strategy</label>
+            <select id="exitStrategy">
+              <option value="sale">Sale</option>
+              <option value="refi">Refinance</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-calculate" id="calculateBtn">Calculate Waterfall & IRR</button>
+
+      <!-- IRR Display -->
+      <div class="irr-display">
+        <h3>Internal Rate of Return (IRR)</h3>
+        <div class="irr-metrics">
+          <div class="irr-metric">
+            <div class="irr-label">LP IRR</div>
+            <div class="irr-value" id="lpIRR">0.0%</div>
+          </div>
+          <div class="irr-metric">
+            <div class="irr-label">GP IRR</div>
+            <div class="irr-value" id="gpIRR">0.0%</div>
+          </div>
+          <div class="irr-metric">
+            <div class="irr-label">Project IRR</div>
+            <div class="irr-value" id="projectIRR">0.0%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Metrics -->
+      <div class="section">
+        <h2>Key Financial Metrics</h2>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Equity Required</div>
+            <div class="metric-value" id="equityRequired">$0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Debt Amount</div>
+            <div class="metric-value" id="debtAmount">$0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Annual NOI (Year 1)</div>
+            <div class="metric-value positive" id="noiYear1">$0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Debt Service Coverage</div>
+            <div class="metric-value" id="dscr">0.00x</div>
+          </div>
+          <div class="metric-card highlight">
+            <div class="metric-label">Exit Value (Year 5)</div>
+            <div class="metric-value positive" id="exitValue">$0</div>
+          </div>
+          <div class="metric-card highlight">
+            <div class="metric-label">Equity Multiple (5yr)</div>
+            <div class="metric-value" id="equityMultiple">0.00x</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cashflow Waterfall Table -->
+      <div class="section">
+        <h2>5-Year Cashflow Waterfall with Exit</h2>
+        <div style="overflow-x:auto;">
+          <table id="waterfallTable">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Year 0</th>
+                <th>Year 1</th>
+                <th>Year 2</th>
+                <th>Year 3</th>
+                <th>Year 4</th>
+                <th>Year 5</th>
+              </tr>
+            </thead>
+            <tbody id="waterfallBody">
+              <tr>
+                <td colspan="7" style="text-align:center; padding:40px;">Click "Calculate Waterfall & IRR" to generate analysis</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Helpers ----------
+    function formatCurrency(amount) {
+      const isNegative = amount < 0;
+      const absAmount = Math.abs(amount);
+      const formatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(absAmount);
+      return isNegative ? `(${formatted})` : formatted;
+    }
+    function formatPercent(value) {
+      if (!isFinite(value)) return 'n/a';
+      return value.toFixed(1) + '%';
+    }
+    function calculateIRR(cashflows) {
+      // Newton-Raphson with guards
+      let rate = 0.1; // 10% initial guess
+      const tolerance = 1e-7;
+      const maxIterations = 100;
+      // If all cashflows same sign, IRR undefined
+      const hasPos = cashflows.some(v => v > 0);
+      const hasNeg = cashflows.some(v => v < 0);
+      if (!hasPos || !hasNeg) return NaN;
+      for (let i = 0; i < maxIterations; i++) {
+        let npv = 0;
+        let dnpv = 0;
+        for (let t = 0; t < cashflows.length; t++) {
+          const denom = Math.pow(1 + rate, t);
+          npv += cashflows[t] / denom;
+          dnpv -= (t * cashflows[t]) / (denom * (1 + rate));
+        }
+        if (Math.abs(dnpv) < 1e-12) break; // avoid division by ~0
+        const newRate = rate - npv / dnpv;
+        if (!isFinite(newRate)) break;
+        if (Math.abs(newRate - rate) < tolerance) return newRate * 100;
+        rate = newRate;
+      }
+      return NaN;
+    }
+
+    function computeTotalCost() {
+      const units = parseFloat(document.getElementById('units').value) || 0;
+      const costPerUnit = parseFloat(document.getElementById('costPerUnit').value) || 0;
+      const landCost = parseFloat(document.getElementById('landCost').value) || 0;
+      const total = units * costPerUnit + landCost;
+      document.getElementById('totalCost').value = Math.round(total);
+      return total;
+    }
+
+    // ---------- Main Calculation ----------
+    function calculateWaterfall() {
+      // Base project costs
+      const units = parseFloat(document.getElementById('units').value);
+      const costPerUnit = parseFloat(document.getElementById('costPerUnit').value);
+      const landCost = parseFloat(document.getElementById('landCost').value);
+      const totalCost = computeTotalCost();
+
+      // Financing toggles/inputs
+      const equityPercent = parseFloat(document.getElementById('equityPercent').value) / 100;
+      const prefReturn = parseFloat(document.getElementById('prefReturn').value) / 100;
+      const loanDuration = parseInt(document.getElementById('loanDuration').value, 10);
+      const interestRate = parseFloat(document.getElementById('interestRate').value) / 100;
+      const gpSplit = parseFloat(document.getElementById('gpSplit').value) / 100; // GP share of post-pref
+
+      // Operating
+      const avgRent = parseFloat(document.getElementById('avgRent').value);
+      const occupancy = parseFloat(document.getElementById('occupancy').value) / 100;
+      const rentGrowth = parseFloat(document.getElementById('rentGrowth').value) / 100;
+      const opexRatio = parseFloat(document.getElementById('opexRatio').value) / 100;
+      const capReserves = parseFloat(document.getElementById('capReserves').value);
+
+      // Exit
+      const exitCap = parseFloat(document.getElementById('exitCap').value) / 100;
+      const sellingCosts = parseFloat(document.getElementById('sellingCosts').value) / 100;
+      const refiLTV = parseFloat(document.getElementById('refiLTV').value) / 100;
+      const exitStrategy = document.getElementById('exitStrategy').value;
+
+      // Equity & Debt
+      const equityAmount = totalCost * equityPercent;
+      const debtAmount = totalCost - equityAmount;
+      const lpEquity = equityAmount * 0.9;
+      const gpEquity = equityAmount * 0.1;
+
+      // Debt service (guard zero rate)
+      const monthlyRate = interestRate / 12;
+      const numPayments = loanDuration * 12;
+      let monthlyPayment;
+      if (monthlyRate === 0) {
+        monthlyPayment = debtAmount / numPayments;
+      } else {
+        const r = monthlyRate;
+        monthlyPayment = debtAmount * (r * Math.pow(1 + r, numPayments)) / (Math.pow(1 + r, numPayments) - 1);
+      }
+      const annualDebtService = monthlyPayment * 12;
+
+      // Remaining balance after 60 months
+      let loanBalanceYear5 = debtAmount;
+      for (let i = 0; i < 60; i++) {
+        const interestPayment = loanBalanceYear5 * monthlyRate;
+        const principalPayment = monthlyPayment - interestPayment;
+        loanBalanceYear5 -= principalPayment;
+      }
+
+      // Update basic metric cards
+      document.getElementById('equityRequired').textContent = formatCurrency(equityAmount);
+      document.getElementById('debtAmount').textContent = formatCurrency(debtAmount);
+
+      // Cashflow arrays (levered equity perspective)
+      const waterfallData = [];
+      let currentRent = avgRent;
+      const lpCashflows = [-lpEquity];
+      const gpCashflows = [-gpEquity];
+      const totalEquityCF = [-equityAmount]; // For Project IRR (LP+GP combined)
+
+      for (let year = 1; year <= 5; year++) {
+        const d = {};
+        d.potentialRent = units * currentRent * 12;
+        d.effectiveRent = d.potentialRent * occupancy;
+        d.opex = d.effectiveRent * opexRatio;
+        d.reserves = units * capReserves;
+        d.noi = d.effectiveRent - d.opex - d.reserves;
+        d.debtService = annualDebtService;
+        d.cashFlow = d.noi - d.debtService; // levered CF before distributions
+
+        // Pref & split
+        d.prefPayment = Math.min(d.cashFlow, equityAmount * prefReturn);
+        d.cashAfterPref = Math.max(0, d.cashFlow - d.prefPayment);
+        d.lpShare = d.prefPayment + d.cashAfterPref * (1 - gpSplit);
+        d.gpShare = d.cashAfterPref * gpSplit;
+
+        if (year === 5) {
+          const exitGrossValue = exitCap > 0 ? d.noi / exitCap : 0;
+          const exitNetValue = exitGrossValue * (1 - sellingCosts);
+          d.exitValue = exitGrossValue;
+
+          if (exitStrategy === 'sale') {
+            const proceedsAfterDebt = exitNetValue - loanBalanceYear5;
+            const returnOfCapital = Math.min(proceedsAfterDebt, equityAmount);
+            const remaining = Math.max(0, proceedsAfterDebt - returnOfCapital);
+            d.exitLPProceeds = returnOfCapital * 0.9 + remaining * (1 - gpSplit);
+            d.exitGPProceeds = returnOfCapital * 0.1 + remaining * gpSplit;
+            d.totalExitProceeds = Math.max(0, proceedsAfterDebt);
+            d.lpShare += Math.max(0, d.exitLPProceeds);
+            d.gpShare += Math.max(0, d.exitGPProceeds);
+          } else { // refi
+            const newLoanAmount = exitGrossValue * refiLTV;
+            const cashOutProceeds = newLoanAmount - loanBalanceYear5;
+            if (cashOutProceeds > 0) {
+              const returnOfCapital = Math.min(cashOutProceeds, equityAmount);
+              const remaining = Math.max(0, cashOutProceeds - returnOfCapital);
+              d.exitLPProceeds = returnOfCapital * 0.9 + remaining * (1 - gpSplit);
+              d.exitGPProceeds = returnOfCapital * 0.1 + remaining * gpSplit;
+              d.totalExitProceeds = cashOutProceeds;
+              d.lpShare += d.exitLPProceeds;
+              d.gpShare += d.exitGPProceeds;
+            } else {
+              d.totalExitProceeds = 0;
+            }
+          }
+          document.getElementById('exitValue').textContent = formatCurrency(exitGrossValue);
+        }
+
+        lpCashflows.push(d.lpShare);
+        gpCashflows.push(d.gpShare);
+        // Project (combined equity) CF each year = cash flow to equity before split (including exit/refi proceeds)
+        const eqCF = d.cashFlow + (year === 5 ? (d.totalExitProceeds || 0) : 0);
+        totalEquityCF.push(eqCF);
+
+        waterfallData.push(d);
+        currentRent *= (1 + rentGrowth);
+      }
+
+      // IRRs
+      const lpIRR = calculateIRR(lpCashflows);
+      const gpIRR = calculateIRR(gpCashflows);
+      const projIRR = calculateIRR(totalEquityCF);
+      document.getElementById('lpIRR').textContent = formatPercent(lpIRR);
+      document.getElementById('gpIRR').textContent = formatPercent(gpIRR);
+      document.getElementById('projectIRR').textContent = formatPercent(projIRR);
+
+      // Other metrics
+      document.getElementById('noiYear1').textContent = formatCurrency(waterfallData[0].noi);
+      const dscr = annualDebtService > 0 ? (waterfallData[0].noi / annualDebtService) : 0;
+      document.getElementById('dscr').textContent = (isFinite(dscr) ? dscr.toFixed(2) : 'n/a') + 'x';
+      const totalLPDistributions = lpCashflows.slice(1).reduce((a,b)=>a+b,0);
+      const equityMultiple = lpEquity > 0 ? totalLPDistributions / lpEquity : 0;
+      document.getElementById('equityMultiple').textContent = (isFinite(equityMultiple) ? equityMultiple.toFixed(2) : 'n/a') + 'x';
+
+      // ---------- Table Build ----------
+      const tbody = document.getElementById('waterfallBody');
+      let html = '';
+      html += `<tr class="exit-row">\n  <td>Initial Equity Investment</td>\n  <td>${formatCurrency(-equityAmount)}</td>\n  <td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>\n</tr>`;
+
+      html += '<tr><td>Potential Gross Rent</td><td>-</td>';
+      waterfallData.forEach(d => { html += `<td>${formatCurrency(d.potentialRent)}</td>`; });
+      html += '</tr>';
+
+      html += '<tr><td>Effective Gross Income</td><td>-</td>';
+      waterfallData.forEach(d => { html += `<td>${formatCurrency(d.effectiveRent)}</td>`; });
+      html += '</tr>';
+
+      html += '<tr><td>Operating Expenses</td><td>-</td>';
+      waterfallData.forEach(d => { html += `<td>${formatCurrency(-d.opex)}</td>`; });
+      html += '</tr>';
+
+      html += '<tr><td>Capital Reserves</td><td>-</td>';
+      waterfallData.forEach(d => { html += `<td>${formatCurrency(-d.reserves)}</td>`; });
+      html += '</tr>';
+
+      html += '<tr class="waterfall-row"><td>Net Operating Income</td><td>-</td>';
+      waterfallData.forEach(d => { html += `<td>${formatCurrency(d.noi)}</td>`; });
+      html += '</tr>';
+
+      html += '<tr><td>Debt Service</td><td>-</td>';
+      waterfallData.forEach(d => { html += `<td>${formatCurrency(-d.debtService)}</td>`; });
+      html += '</tr>';
+
+      html += '<tr class="waterfall-row"><td>Cash Flow Before Distribution</td><td>-</td>';
+      waterfallData.forEach(d => { html += `<td>${formatCurrency(d.cashFlow)}</td>`; });
+      html += '</tr>';
+
+      if (waterfallData[4] && waterfallData[4].totalExitProceeds) {
+        const exitLabel = exitStrategy === 'sale' ? 'Sale Proceeds (net of debt)' : 'Refinance Cash-Out';
+        html += `<tr class="exit-row">\n  <td>${exitLabel}</td>\n  <td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>\n  <td>${formatCurrency(waterfallData[4].totalExitProceeds)}</td>\n</tr>`;
+      }
+
+      html += '<tr><td>LP Total Distribution</td>';
+      lpCashflows.forEach(cf => { html += `<td>${formatCurrency(cf)}</td>`; });
+      html += '</tr>';
+
+      html += '<tr><td>GP Total Distribution</td>';
+      gpCashflows.forEach(cf => { html += `<td>${formatCurrency(cf)}</td>`; });
+      html += '</tr>';
+
+      tbody.innerHTML = html;
+    }
+
+    // ---------- DOM Ready & Events ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      // Keep the displays in sync
+      const equitySlider = document.getElementById('equityPercent');
+      const prefSlider = document.getElementById('prefReturn');
+      const termSlider = document.getElementById('loanDuration');
+      const equityDisplay = document.getElementById('equityPercentDisplay');
+      const prefDisplay = document.getElementById('prefReturnDisplay');
+      const termDisplay = document.getElementById('loanDurationDisplay');
+
+      function syncDisplays() {
+        equityDisplay.textContent = equitySlider.value + '%';
+        prefDisplay.textContent = parseFloat(prefSlider.value).toString() + '%';
+        termDisplay.textContent = termSlider.value;
+      }
+
+      // Slider input handlers
+      equitySlider.addEventListener('input', () => { syncDisplays(); calculateWaterfall(); });
+      prefSlider.addEventListener('input', () => { syncDisplays(); calculateWaterfall(); });
+      termSlider.addEventListener('input', () => { syncDisplays(); calculateWaterfall(); });
+
+      // Other inputs recalc on change
+      ['interestRate','gpSplit','avgRent','occupancy','rentGrowth','opexRatio','capReserves','exitCap','sellingCosts','refiLTV','exitStrategy']
+        .forEach(id => document.getElementById(id).addEventListener('change', calculateWaterfall));
+
+      // Compute total once (in case someone edits readonly fields later)
+      computeTotalCost();
+
+      // Calculate button
+      document.getElementById('calculateBtn').addEventListener('click', calculateWaterfall);
+
+      // Initial calc so the page is populated
+      syncDisplays();
+      calculateWaterfall();
+    });
+  </script>
+</body>
+</html>
